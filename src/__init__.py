@@ -1,17 +1,43 @@
 """Paquete `src` del proyecto Financial Asset Analysis.
 
-Expone las funciones públicas de los módulos ``data_loader``, ``metrics`` y
-``visualizer`` para facilitar imports directos desde notebooks y scripts.
+Expone las funciones públicas de los módulos ``data_loader``, ``metrics``,
+``visualizer``, ``portfolio``, ``backtesting``, ``macro_data`` y
+``export_powerbi`` para facilitar imports directos desde notebooks y scripts.
 """
 
+from src.backtesting import (
+    backtest_cruce_medias,
+    backtest_rebalanceo,
+    backtest_senal,
+    backtest_walk_forward,
+    bootstrap_diferencia_sharpe,
+    comparar_estrategias,
+    fechas_de_rebalanceo,
+    rotacion_anual,
+    senal_cruce_medias,
+    sharpe_simple,
+)
 from src.data_loader import (
+    ACTIVOS_INFO,
     TICKERS_DEFAULT,
     cargar_precios_local,
     descargar_precios,
+    filtrar_dias_habiles,
     resumen_datos,
+)
+from src.export_powerbi import exportar_modelo_powerbi
+from src.macro_data import (
+    SERIES_FRED_DEFAULT,
+    alinear_macro_a_diario,
+    calcular_inflacion_interanual,
+    deflactar_retorno_anual,
+    descargar_series_fred,
+    tasa_libre_riesgo_diaria,
+    tasa_libre_riesgo_media,
 )
 from src.metrics import (
     DIAS_HABILES,
+    calcular_cvar,
     calcular_drawdown,
     calcular_max_drawdown,
     calcular_retorno_acumulado,
@@ -24,22 +50,43 @@ from src.metrics import (
     calcular_volatilidad_total,
     resumen_metricas,
 )
+from src.portfolio import (
+    ESTRATEGIAS_PORTAFOLIO,
+    calcular_frontera_eficiente,
+    contribucion_riesgo,
+    covarianza_ledoit_wolf,
+    crear_estimador_pesos,
+    optimizar_paridad_riesgo,
+    estadisticas_anuales,
+    optimizar_max_sharpe,
+    optimizar_min_volatilidad,
+    rendimiento_portafolio,
+    retornos_portafolio,
+    simular_portafolios,
+)
 from src.visualizer import (
     PALETA,
+    graficar_backtest,
     graficar_correlacion,
     graficar_distribucion_retornos,
     graficar_drawdown,
+    graficar_frontera_eficiente,
+    graficar_pesos,
+    graficar_pesos_historicos,
     graficar_precios,
     graficar_retorno_acumulado,
     graficar_retorno_interactivo,
+    graficar_series_macro,
     graficar_volatilidad_interactiva,
 )
 
 __all__ = [
     # data_loader
     "TICKERS_DEFAULT",
+    "ACTIVOS_INFO",
     "descargar_precios",
     "cargar_precios_local",
+    "filtrar_dias_habiles",
     "resumen_datos",
     # metrics
     "DIAS_HABILES",
@@ -53,7 +100,42 @@ __all__ = [
     "calcular_max_drawdown",
     "calcular_sharpe",
     "calcular_var",
+    "calcular_cvar",
     "resumen_metricas",
+    # portfolio
+    "estadisticas_anuales",
+    "rendimiento_portafolio",
+    "optimizar_max_sharpe",
+    "optimizar_min_volatilidad",
+    "simular_portafolios",
+    "calcular_frontera_eficiente",
+    "retornos_portafolio",
+    "ESTRATEGIAS_PORTAFOLIO",
+    "covarianza_ledoit_wolf",
+    "contribucion_riesgo",
+    "optimizar_paridad_riesgo",
+    "crear_estimador_pesos",
+    # backtesting
+    "senal_cruce_medias",
+    "backtest_senal",
+    "backtest_cruce_medias",
+    "backtest_rebalanceo",
+    "backtest_walk_forward",
+    "fechas_de_rebalanceo",
+    "rotacion_anual",
+    "sharpe_simple",
+    "bootstrap_diferencia_sharpe",
+    "comparar_estrategias",
+    # macro_data
+    "SERIES_FRED_DEFAULT",
+    "descargar_series_fred",
+    "alinear_macro_a_diario",
+    "tasa_libre_riesgo_media",
+    "tasa_libre_riesgo_diaria",
+    "calcular_inflacion_interanual",
+    "deflactar_retorno_anual",
+    # export_powerbi
+    "exportar_modelo_powerbi",
     # visualizer
     "PALETA",
     "graficar_precios",
@@ -63,4 +145,9 @@ __all__ = [
     "graficar_distribucion_retornos",
     "graficar_retorno_interactivo",
     "graficar_volatilidad_interactiva",
+    "graficar_frontera_eficiente",
+    "graficar_pesos",
+    "graficar_pesos_historicos",
+    "graficar_backtest",
+    "graficar_series_macro",
 ]

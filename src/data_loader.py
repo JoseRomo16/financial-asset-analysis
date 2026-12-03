@@ -7,8 +7,9 @@ la raíz del proyecto mediante `pathlib.Path`.
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
-from typing import Iterable, List, Optional, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence
 
 import pandas as pd
 import yfinance as yf
@@ -29,9 +30,35 @@ TICKERS_DEFAULT: List[str] = [
     "BTC-USD",    # Bitcoin — criptomoneda
     "USDCOP=X",   # Tasa de cambio USD/COP
     "EURUSD=X",   # Tasa de cambio EUR/USD
-    "^COLCAP",    # Índice COLCAP — bolsa de Colombia
+    "ICOLCAP.CL", # iShares MSCI COLCAP — ETF que replica el índice COLCAP (en COP).
+                  # Yahoo dejó de publicar el índice "^COLCAP".
     "KC=F",       # Café Arabica — futuros (commodity)
 ]
+
+# Metadatos descriptivos de cada activo (dimensión para Power BI / dashboard).
+ACTIVOS_INFO: Dict[str, Dict[str, str]] = {
+    "AAPL": {"nombre": "Apple Inc.", "tipo": "Acción", "region": "EE.UU."},
+    "MSFT": {"nombre": "Microsoft Corp.", "tipo": "Acción", "region": "EE.UU."},
+    "SPY": {"nombre": "SPDR S&P 500 ETF Trust", "tipo": "ETF índice", "region": "EE.UU."},
+    "GLD": {"nombre": "SPDR Gold Shares", "tipo": "ETF oro", "region": "Global"},
+    "BTC-USD": {"nombre": "Bitcoin", "tipo": "Criptomoneda", "region": "Global"},
+    "USDCOP=X": {"nombre": "Tasa de cambio USD/COP", "tipo": "Divisa", "region": "Colombia"},
+    "EURUSD=X": {"nombre": "Tasa de cambio EUR/USD", "tipo": "Divisa", "region": "Global"},
+    "ICOLCAP.CL": {"nombre": "iShares MSCI COLCAP (ETF)", "tipo": "ETF índice", "region": "Colombia"},
+    "KC=F": {"nombre": "Café Arabica (futuros)", "tipo": "Commodity", "region": "Colombia"},
+}
+
+
+def filtrar_dias_habiles(df: pd.DataFrame) -> pd.DataFrame:
+    """Conserva solo lunes a viernes para alinear calendarios de mercado.
+
+    Bitcoin cotiza 7 días; acciones y ETFs, 5. Tras el forward fill, los
+    fines de semana generan retornos de 0 en acciones que sesgan a la baja
+    su volatilidad y la correlación con cripto. Esta función alinea todos
+    los activos al calendario hábil (coherente con la anualización × 252).
+    """
+    indice = pd.DatetimeIndex(df.index)
+    return df.loc[indice.dayofweek < 5]
 
 
 def _normalizar_panel_precios(
@@ -124,6 +151,15 @@ def descargar_precios(
         )
 
     precios = _normalizar_panel_precios(datos, tickers)
+
+    # Tickers sin ningún dato (deslistados o sin cobertura en Yahoo) se
+    # descartan con aviso en lugar de contaminar el panel con NaN.
+    vacios = [t for t in precios.columns if precios[t].isna().all()]
+    if vacios:
+        warnings.warn(f"Sin datos en Yahoo Finance para: {vacios}. Se omiten.")
+        precios = precios.drop(columns=vacios)
+    if precios.empty:
+        raise ValueError("Ninguno de los tickers solicitados devolvió datos.")
 
     if guardar:
         RUTA_DATA_RAW.mkdir(parents=True, exist_ok=True)
