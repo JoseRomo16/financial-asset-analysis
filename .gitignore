@@ -16,6 +16,9 @@ __pycache__/
 data/raw/*.csv
 data/processed/*.csv
 
+# Tablas generadas para Power BI
+powerbi/data/*.csv
+
 # Figuras generadas
 reports/figures/*.png
 reports/figures/*.html

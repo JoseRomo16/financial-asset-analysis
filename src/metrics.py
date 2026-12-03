@@ -203,13 +203,45 @@ def calcular_var(
     return -percentil
 
 
+def calcular_cvar(
+    retornos: DataFrameLike, confianza: float = 0.95
+) -> pd.Series:
+    """Conditional VaR (Expected Shortfall) histórico diario, como pérdida positiva.
+
+    Es la pérdida media de los días que caen en la cola por debajo del VaR:
+    ``CVaR_c = −E[r | r ≤ q_{1−c}]``. A diferencia del VaR, sí informa sobre
+    la severidad de la cola y es una medida de riesgo coherente
+    (subaditiva), por lo que siempre se cumple ``CVaR ≥ VaR``.
+
+    Parameters
+    ----------
+    retornos : DataFrameLike
+        Retornos diarios.
+    confianza : float
+        Nivel de confianza en el rango (0, 1). Por defecto 0.95.
+
+    Returns
+    -------
+    pd.Series
+        CVaR positivo por activo.
+    """
+    if not 0 < confianza < 1:
+        raise ValueError("`confianza` debe estar en el intervalo (0, 1).")
+    retornos = _asegurar_dataframe(retornos)
+    umbral = retornos.quantile(1 - confianza)
+    # Media de los retornos en la cola (≤ umbral), columna por columna.
+    cola = retornos.where(retornos.le(umbral, axis=1))
+    return -cola.mean()
+
+
 def resumen_metricas(
     retornos: DataFrameLike, tasa_libre_riesgo: float = 0.05
 ) -> pd.DataFrame:
     """Tabla resumen con todas las métricas clave por activo.
 
     Columnas: ``retorno_total``, ``retorno_anualizado``,
-    ``volatilidad_anualizada``, ``max_drawdown``, ``sharpe``, ``var_95``.
+    ``volatilidad_anualizada``, ``max_drawdown``, ``sharpe``, ``var_95``,
+    ``cvar_95``.
     """
     retornos = _asegurar_dataframe(retornos)
     resumen = pd.DataFrame(
@@ -220,6 +252,7 @@ def resumen_metricas(
             "max_drawdown": calcular_max_drawdown(retornos),
             "sharpe": calcular_sharpe(retornos, tasa_libre_riesgo),
             "var_95": calcular_var(retornos, confianza=0.95),
+            "cvar_95": calcular_cvar(retornos, confianza=0.95),
         }
     )
     resumen.index.name = "ticker"
